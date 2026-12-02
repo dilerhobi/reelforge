@@ -1,0 +1,50 @@
+name: setup
+description: Python, ffmpeg, bağımlılıklar, emoji haritası; secrets'tan .env ve .token.json yazar
+inputs:
+  fal_key: {required: true}
+  user_id: {required: true}
+  access_token: {required: true}
+  telegram_bot_token: {required: false, default: ""}
+  telegram_chat_id: {required: false, default: ""}
+  yt_refresh_token: {required: true}
+  yt_client_id: {required: true}
+  yt_client_secret: {required: true}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+        cache: pip
+    - shell: bash
+      run: |
+        sudo apt-get update -qq
+        sudo apt-get install -y -qq ffmpeg
+        pip install -r requirements.txt
+    - uses: actions/cache@v4
+      id: emoji
+      with:
+        path: data/asset/fluentui-emoji
+        key: fluentui-emoji-v1
+    - if: steps.emoji.outputs.cache-hit != 'true'
+      shell: bash
+      run: python tools/build_fluent_emoji_map.py
+    - shell: bash
+      env:
+        FAL_KEY: ${{ inputs.fal_key }}
+        USER_ID: ${{ inputs.user_id }}
+        ACCESS_TOKEN: ${{ inputs.access_token }}
+        TELEGRAM_BOT_TOKEN: ${{ inputs.telegram_bot_token }}
+        TELEGRAM_CHAT_ID: ${{ inputs.telegram_chat_id }}
+        YT_REFRESH_TOKEN: ${{ inputs.yt_refresh_token }}
+        YT_CLIENT_ID: ${{ inputs.yt_client_id }}
+        YT_CLIENT_SECRET: ${{ inputs.yt_client_secret }}
+      run: |
+        printf 'ACCESS_TOKEN=%s\nUSER_ID=%s\nFAL_KEY=%s\nTELEGRAM_BOT_TOKEN=%s\nTELEGRAM_CHAT_ID=%s\n' \
+          "$ACCESS_TOKEN" "$USER_ID" "$FAL_KEY" "$TELEGRAM_BOT_TOKEN" "$TELEGRAM_CHAT_ID" > .env
+        python - <<'PY'
+        import json, os
+        json.dump({"refresh_token": os.environ["YT_REFRESH_TOKEN"], "client_id": os.environ["YT_CLIENT_ID"],
+                   "client_secret": os.environ["YT_CLIENT_SECRET"], "token_uri": "https://oauth2.googleapis.com/token"},
+                  open(".token.json", "w"))
+        PY

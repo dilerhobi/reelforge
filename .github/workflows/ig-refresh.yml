@@ -1,0 +1,29 @@
+name: ig-refresh
+on:
+  schedule:
+    - cron: "0 6 * * 1"          # her Pazartesi 09:00 İstanbul
+  workflow_dispatch:
+
+concurrency:
+  group: reelforge-state
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_ACCOUNT_ID: d2f11fddce7f46bc01302f9d864937a9
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      ACCESS_TOKEN: ${{ secrets.ACCESS_TOKEN }}     # R2'de token yoksa ilk tohum
+    steps:
+      - uses: actions/checkout@v4
+      - run: python ci/state.py refresh-ig
+      - name: Hata bildirimi
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          pip install -q requests python-dotenv
+          python lib/telegram_notifier.py step_failed ig-refresh "Instagram token yenilenemedi: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

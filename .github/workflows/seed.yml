@@ -1,0 +1,24 @@
+name: seed
+on:
+  workflow_dispatch:
+    inputs:
+      state_prefix:
+        description: "R2 durum alanı"
+        default: prod
+
+concurrency:
+  group: reelforge-state
+  cancel-in-progress: false
+
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_ACCOUNT_ID: d2f11fddce7f46bc01302f9d864937a9
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      STATE_PREFIX: ${{ inputs.state_prefix }}
+      SEED_DB_GZ_B64: ${{ secrets.SEED_DB_GZ_B64 }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python ci/state.py seed

@@ -1,0 +1,17 @@
+# fal.ai (STT + LLM via openrouter/router)
+fal-client>=1.0.1
+
+# YouTube Data API v3
+google-api-python-client>=2.0.0   # googleapiclient.discovery / MediaFileUpload / HttpError
+google-auth>=2.0.0                # google.oauth2.credentials, google.auth.transport.requests
+google-auth-oauthlib>=1.0.0       # google_auth_oauthlib.flow (InstalledAppFlow)
+google-auth-httplib2>=0.2.0       # httplib2 transport for google-auth
+
+# Image processing
+Pillow>=10.0.0
+pilmoji>=2.0.0
+
+# Utilities
+python-dotenv>=1.0.0
+requests>=2.31.0
+emoji>=2.0.0

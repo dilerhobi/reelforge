@@ -1,0 +1,84 @@
+name: daily
+on:
+  schedule:
+    - cron: "30 14 * * *"        # 17:30 İstanbul (UTC+3): 19:00 slotuna yetişsin diye erken
+  workflow_dispatch:
+    inputs:
+      state_prefix:
+        description: "R2 durum alanı: prod (gerçek) veya staging (deneme)"
+        default: prod
+      yt_privacy:
+        description: "Boş = normal (publishAt ile zamanlı). private/unlisted = zamanlama yapmadan o gizlilikte yükle (test)"
+        default: ""
+      start_date:
+        description: "İndirme başlangıcı 'YYYY-MM-DD HH:MM:SS'. Boş = son 10 gün"
+        default: ""
+      init_empty:
+        description: "R2'de DB yoksa boş DB ile başla (sadece staging)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: reelforge-state
+  cancel-in-progress: false
+
+permissions:
+  contents: write                # aylık heartbeat commit'i için
+
+jobs:
+  daily:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      TZ: Europe/Istanbul
+      CLOUDFLARE_ACCOUNT_ID: d2f11fddce7f46bc01302f9d864937a9
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      STATE_PREFIX: ${{ inputs.state_prefix || 'prod' }}
+      YT_PRIVACY: ${{ inputs.yt_privacy }}
+      START_DATE_STR: ${{ inputs.start_date }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+        with:
+          fal_key: ${{ secrets.FAL_KEY }}
+          user_id: ${{ secrets.USER_ID }}
+          access_token: ${{ secrets.ACCESS_TOKEN }}
+          telegram_bot_token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          telegram_chat_id: ${{ secrets.TELEGRAM_CHAT_ID }}
+          yt_refresh_token: ${{ secrets.YT_REFRESH_TOKEN }}
+          yt_client_id: ${{ secrets.YT_CLIENT_ID }}
+          yt_client_secret: ${{ secrets.YT_CLIENT_SECRET }}
+
+      - name: Durumu R2'den çek
+        run: python ci/state.py pull ${{ inputs.init_empty && '--init-empty' || '' }}
+
+      - name: Günlük pipeline
+        id: daily
+        run: bash tools/run_daily.sh
+
+      - name: Durumu R2'ye yaz
+        if: always()
+        run: python ci/state.py push
+
+      - name: Dashboard (Cloudflare Pages)
+        if: always() && (inputs.state_prefix || 'prod') == 'prod'
+        continue-on-error: true
+        run: |
+          python dashboard/export.py
+          npx --yes wrangler@4 pages deploy dist --project-name reelforge-dashboard --branch main --commit-dirty=true 2>&1 | sed -E 's#https://[a-z0-9]+\.reelforge-dashboard\.pages\.dev#<dashboard>#g'
+
+      - name: Hata bildirimi (pipeline dışı hatalar)
+        if: failure() && steps.daily.outcome != 'failure'
+        run: |
+          python lib/telegram_notifier.py step_failed workflow "Run başarısız: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+
+      - name: Heartbeat (60 gün hareketsizlik kuralı)
+        if: github.event_name == 'schedule'
+        continue-on-error: true
+        run: |
+          if [ "$(date +%d)" = "01" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit --allow-empty -m "chore: heartbeat"
+            git push
+          fi

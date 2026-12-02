@@ -1,0 +1,56 @@
+# Python caches
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Virtual environment
+venv/
+env/
+.venv/
+
+# Data directories (generated content)
+data/files/
+data/temp/
+data/asset/fluentui-emoji/
+
+# Old files
+old/
+
+# Editor
+RealForge.code-workspace
+.vscode/
+*.swp
+*.swo
+
+# macOS
+.DS_Store
+.AppleDouble
+._*
+
+# Logs (keep dir, ignore content)
+data/logs/*.log
+data/logs/*.jsonl
+
+# Claude / GSD planning
+.claude/
+.planning/
+
+# Manuel test alanı (repoya gitmesin)
+tests/
+
+# Secrets / state (never commit)
+.env
+.token.json
+.client_secrets.json
+*.db
+
+# CI / dashboard çıktıları
+.state_ok
+dist/
+
+# Yerel kurulum betikleri
+.local/
+
+# docs kept local only
+*.md
+.planning/

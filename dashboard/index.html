@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ReelForge Dashboard</title>
+  <meta name="description" content="ReelForge video pipeline durum paneli — anlık veritabanı görünümü" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+
+  <!-- ── HEADER ─────────────────────────────────────────────── -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo">
+        <span class="logo-icon"><img src="/logo.png" alt="ReelForge"
+            style="width:28px;height:28px;object-fit:contain;vertical-align:middle;border-radius:6px;" /></span>
+        <span class="logo-text">ReelForge <span class="logo-sub">Dashboard</span></span>
+      </div>
+      <div class="header-meta">
+        <span class="live-dot"></span>
+        <span id="last-updated" class="meta-text">Yükleniyor…</span>
+        <button id="refresh-btn" class="refresh-btn" title="Manuel yenile">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M23 4v6h-6" />
+            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── MAIN ───────────────────────────────────────────────── -->
+  <main class="main">
+
+    <!-- Pipeline Overview Cards -->
+    <section class="section">
+      <h2 class="section-title">Pipeline Durumu</h2>
+      <div id="stats-grid" class="stats-grid">
+        <!-- injected by JS -->
+      </div>
+    </section>
+
+    <!-- Calendar -->
+    <section class="section">
+      <div class="calendar-header">
+        <h2 class="section-title" style="margin-bottom:0;">Yayın Takvimi</h2>
+        <div class="cal-nav">
+          <button id="cal-prev" class="cal-nav-btn" title="Önceki hafta">‹</button>
+          <span id="cal-week-label" class="cal-week-label"></span>
+          <button id="cal-next" class="cal-nav-btn" title="Sonraki hafta">›</button>
+          <button id="cal-today" class="cal-today-btn">Bugün</button>
+        </div>
+      </div>
+      <div id="calendar-grid" class="calendar-grid">
+        <!-- injected by JS -->
+      </div>
+    </section>
+
+    <!-- Controls Bar -->
+    <section class="section">
+      <div class="controls-bar">
+        <div class="filter-group">
+          <label class="control-label">Filtre</label>
+          <div class="filter-pills" id="filter-pills">
+            <button class="pill active" data-filter="all">Tümü</button>
+            <button class="pill" data-filter="long">📹 Long</button>
+            <button class="pill" data-filter="short">🎬 Short</button>
+          </div>
+        </div>
+        <div class="filter-group">
+          <label class="control-label">Statü</label>
+          <select id="status-filter" class="status-select">
+            <option value="all">Tüm Statüler</option>
+            <option value="PENDING">⏳ Pending</option>
+            <option value="TRANSCRIPTED">📝 Transcripted</option>
+            <option value="LONG_ANALYZED">🔍 Long Analyzed</option>
+            <option value="READY">✅ Ready</option>
+            <option value="BANK">🏦 Bank</option>
+            <option value="PUBLISHED">🚀 Published</option>
+            <option value="UPLOAD_FAILED">❌ Upload Failed</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label class="control-label">Ara</label>
+          <input type="text" id="search-input" class="search-input" placeholder="Media ID…" />
+        </div>
+        <div class="result-count" id="result-count"></div>
+      </div>
+    </section>
+
+    <!-- Table -->
+    <section class="section table-section">
+      <div class="table-wrapper">
+        <table id="media-table" class="media-table">
+          <thead>
+            <tr>
+              <th class="sortable" data-col="media_id">Media ID <span class="sort-icon">↕</span></th>
+              <th>Tür</th>
+              <th class="sortable" data-col="post_status">Statü <span class="sort-icon">↕</span></th>
+              <th class="sortable" data-col="viral_score">Viral Skor <span class="sort-icon">↕</span></th>
+              <th class="sortable" data-col="post_slot">Slot <span class="sort-icon">↕</span></th>
+              <th>Bildirim</th>
+              <th class="sortable" data-col="downloaded_at">İndirilme <span class="sort-icon">↕</span></th>
+            </tr>
+          </thead>
+          <tbody id="table-body">
+            <tr>
+              <td colspan="7" class="loading-cell">Yükleniyor…</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ── ERROR BANNER ───────────────────────────────────────── -->
+  <div id="error-banner" class="error-banner hidden">
+    <span id="error-message"></span>
+    <button onclick="document.getElementById('error-banner').classList.add('hidden')">✕</button>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+
+</html>

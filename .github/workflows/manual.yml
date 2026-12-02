@@ -1,0 +1,55 @@
+name: manual-video
+on:
+  workflow_dispatch:
+    inputs:
+      media_id:
+        description: "Videoya verilecek ID (ör. manuel002)"
+        required: true
+      video_url:
+        description: "Videonun doğrudan indirme linki (https, mp4)"
+        required: true
+      caption:
+        description: "Açıklama metni (opsiyonel; konuşma yoksa analiz buna dayanır)"
+        default: ""
+
+concurrency:
+  group: reelforge-state
+  cancel-in-progress: false
+
+jobs:
+  manual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      TZ: Europe/Istanbul
+      CLOUDFLARE_ACCOUNT_ID: d2f11fddce7f46bc01302f9d864937a9
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      STATE_PREFIX: prod
+      START_DATE_STR: "2099-01-01 00:00:00"   # Instagram indirmesini devre dışı bırak (sadece bu video)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+        with:
+          fal_key: ${{ secrets.FAL_KEY }}
+          user_id: ${{ secrets.USER_ID }}
+          access_token: ${{ secrets.ACCESS_TOKEN }}
+          telegram_bot_token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          telegram_chat_id: ${{ secrets.TELEGRAM_CHAT_ID }}
+          yt_refresh_token: ${{ secrets.YT_REFRESH_TOKEN }}
+          yt_client_id: ${{ secrets.YT_CLIENT_ID }}
+          yt_client_secret: ${{ secrets.YT_CLIENT_SECRET }}
+      - run: python ci/state.py pull
+      - name: Videoyu indir ve DB'ye ekle
+        env:
+          MEDIA_ID: ${{ inputs.media_id }}
+          VIDEO_URL: ${{ inputs.video_url }}
+          CAPTION: ${{ inputs.caption }}
+        run: |
+          mkdir -p data/files data/temp
+          curl -fL --retry 3 -o "data/files/${MEDIA_ID}.mp4" "$VIDEO_URL"
+          if [ -n "$CAPTION" ]; then printf '%s' "$CAPTION" > "data/temp/${MEDIA_ID}_caption.txt"; fi
+          python pipeline.py "$MEDIA_ID" --add
+      - id: daily
+        run: bash tools/run_daily.sh
+      - if: always()
+        run: python ci/state.py push

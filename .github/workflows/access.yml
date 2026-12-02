@@ -1,0 +1,29 @@
+name: access
+on: workflow_dispatch          # Cloudflare Access uygulamasını deployment-hash alt alanlarını da kapsayacak şekilde günceller (idempotent)
+
+jobs:
+  access:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACC: d2f11fddce7f46bc01302f9d864937a9
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          base = f"https://api.cloudflare.com/client/v4/accounts/{os.environ['ACC']}/access/apps"
+          def api(method, url, body=None):
+              req = urllib.request.Request(url, method=method, data=json.dumps(body).encode() if body else None,
+                  headers={"Authorization": "Bearer " + os.environ["CF_TOKEN"], "Content-Type": "application/json"})
+              try: return json.load(urllib.request.urlopen(req, timeout=30))
+              except urllib.error.HTTPError as e: return json.loads(e.read() or b"{}")
+          apps = api("GET", base)["result"]
+          app = next(a for a in apps if a.get("domain") == "reelforge-dashboard.pages.dev")
+          dests = [{"type": "public", "uri": "reelforge-dashboard.pages.dev"}, {"type": "public", "uri": "*.reelforge-dashboard.pages.dev"}]
+          body = {k: app[k] for k in ("name", "type", "domain", "session_duration", "policies") if k in app}
+          body["destinations"] = dests
+          r = api("PUT", f"{base}/{app['id']}", body)
+          print("güncelleme:", "ok" if r.get("success") else r.get("errors"))
+          print("destinations:", [d.get("uri") for d in (r.get("result") or {}).get("destinations", [])])
+          PY
